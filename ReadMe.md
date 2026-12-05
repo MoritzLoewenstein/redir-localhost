@@ -13,10 +13,9 @@ pnpm start
 
 Visit `http://localhost:3000/http://localhost:8080?foo=bar` and it redirects to `http://localhost:8080?foo=bar`.
 
-Run the test suite with `pnpm test`. For Docker Compose, export the build version first:
+Run the test suite with `pnpm test`. Docker Compose uses the Node base image pinned in `Dockerfile`; keep its version in sync with `package.json`.
 
 ```sh
-export NODE_VERSION=$(node -p 'require("./package.json").engines.node')
 docker compose up --build
 ```
 
