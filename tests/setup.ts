@@ -1,37 +1,40 @@
-import { spawn } from "node:child_process";
+import { type ChildProcess, spawn } from "node:child_process";
 
-interface NodeError extends Error {
-	code?: string;
-}
-
-let controller: AbortController;
+let server: ChildProcess;
 export async function globalSetup() {
-	const { promise, resolve } = Promise.withResolvers();
-	controller = new AbortController();
-	const server = spawn("node", ["index.ts"], {
-		signal: controller.signal,
+	server = spawn(process.execPath, ["index.ts"], {
+		env: { ...process.env, PORT: "3000", HOST: "localhost" },
 	});
-	server.stdout.on("data", (data) => {
-		console.log(data.toString("utf8"));
-		if (data.toString("utf8").startsWith("Server listening on:")) {
-			resolve(null);
-		}
-	});
-	server.stderr.on("data", (data) => {
-		console.error(data.toString("utf8"));
-	});
-	server.on("error", (err: NodeError) => {
-		if (err.code === "ABORT_ERR") {
-			// normal teardown
-			return;
-		}
-		console.error(err);
-	});
-	return promise;
+	try {
+		await new Promise<void>((resolve, reject) => {
+			const timeout = setTimeout(
+				() => reject(new Error("Server startup timed out")),
+				10_000,
+			);
+			let output = "";
+			server.stdout?.on("data", (data) => {
+				output += data.toString();
+				if (output.includes("Server listening on:")) {
+					clearTimeout(timeout);
+					resolve();
+				}
+			});
+			server.stderr?.on("data", (data) => process.stderr.write(data));
+			server.once("error", (error) => {
+				clearTimeout(timeout);
+				reject(error);
+			});
+			server.once("exit", (code, signal) => {
+				clearTimeout(timeout);
+				reject(new Error(`Server exited before readiness: ${code ?? signal}`));
+			});
+		});
+	} catch (error) {
+		globalTeardown();
+		throw error;
+	}
 }
 
 export function globalTeardown() {
-	if (controller !== null) {
-		controller.abort();
-	}
+	server?.kill();
 }
