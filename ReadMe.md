@@ -4,13 +4,21 @@ A simple redirect server utility for local development. Redirects GET requests t
 
 ## Usage
 
-Start the server:
+Node and pnpm versions are defined in `package.json` under `engines`. Install dependencies and start the server:
 
 ```bash
-npm run start
+pnpm install --frozen-lockfile
+pnpm start
 ```
 
 Visit `http://localhost:3000/http://localhost:8080?foo=bar` and it redirects to `http://localhost:8080?foo=bar`.
+
+Run the test suite with `pnpm test`. For Docker Compose, export the build version first:
+
+```sh
+export NODE_VERSION=$(node -p 'require("./package.json").engines.node')
+docker compose up --build
+```
 
 ## Use Case
 

@@ -1,5 +1,8 @@
 services:
   app:
-    build: .
+    build:
+      context: .
+      args:
+        NODE_VERSION: ${NODE_VERSION:?Set NODE_VERSION from package.json engines.node}
     image: ghcr.io/moritzloewenstein/redir-localhost:latest
     restart: unless-stopped
